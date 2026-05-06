@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PiFreight — Nền tảng Logistics & Xuất Nhập Khẩu</title>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06091a;--surface:#0d1530;--surface-2:#12203f;--surface-3:#1a2d56;
+  --border:#1f3060;--border-light:#2a3f72;
+  --text:#dde6ff;--text-muted:#7a93cc;--text-dim:#3d5490;
+  --teal:#00d4ff;--teal-dim:rgba(0,212,255,.1);--teal-glow:rgba(0,212,255,.2);
+  --pi:#7c3aed;--pi-bright:#a855f7;--pi-dim:rgba(124,58,237,.15);
+  --gold:#f0a500;--gold-dim:rgba(240,165,0,.12);
+  --green:#00e5a0;--green-dim:rgba(0,229,160,.1);
+  --danger:#ff4757;
+  --font-d:'Syne',sans-serif;--font-b:'DM Sans',sans-serif;--font-m:'DM Mono',monospace;
+  --r:12px;--rs:8px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font-b);font-size:15px;line-height:1.6;min-height:100vh;overflow-x:hidden}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:var(--surface)}::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:3px}
+
+/* ===== UTILITY ===== */
+.hidden{display:none!important}
+.flex{display:flex}.flex-col{flex-direction:column}.items-center{align-items:center}.justify-between{justify-content:space-between}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.gap-8{gap:2rem}
+.text-teal{color:var(--teal)}.text-pi{color:var(--pi-bright)}.text-gold{color:var(--gold)}.text-green{color:var(--green)}.text-muted{color:var(--text-muted)}.text-danger{color:var(--danger)}
+.text-sm{font-size:.8rem}.text-xs{font-size:.72rem}
+.font-mono{font-family:var(--font-m)}
+.w-full{width:100%}
+.badge{display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .6rem;border-radius:20px;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.badge-pi{background:var(--pi-dim);color:var(--pi-bright);border:1px solid rgba(168,85,247,.25)}
+.badge-teal{background:var(--teal-dim);color:var(--teal);border:1px solid rgba(0,212,255,.2)}
+.badge-gold{background:var(--gold-dim);color:var(--gold);border:1px solid rgba(240,165,0,.2)}
+.badge-green{background:var(--green-dim);color:var(--green);border:1px solid rgba(0,229,160,.2)}
+.badge-lock{background:rgba(255,71,87,.1);color:var(--danger);border:1px solid rgba(255,71,87,.2)}
+
+/* ===== BUTTONS ===== */
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.55rem 1.2rem;border-radius:var(--rs);font-family:var(--font-b);font-size:.88rem;font-weight:600;cursor:pointer;border:none;transition:all .2s;white-space:nowrap;text-decoration:none}
+.btn-primary{background:var(--teal);color:#06091a}
+.btn-primary:hover{background:#22e0ff;box-shadow:0 0 20px var(--teal-glow);transform:translateY(-1px)}
+.btn-pi{background:linear-gradient(135deg,var(--pi),var(--pi-bright));color:#fff}
+.btn-pi:hover{opacity:.9;box-shadow:0 0 24px var(--pi-dim);transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--text-muted);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--teal);color:var(--teal)}
+.btn-danger{background:rgba(255,71,87,.15);color:var(--danger);border:1px solid rgba(255,71,87,.25)}
+.btn-danger:hover{background:rgba(255,71,87,.25)}
+.btn-lg{padding:.75rem 1.75rem;font-size:.95rem}
+.btn-sm{padding:.35rem .85rem;font-size:.8rem}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
+
+/* ===== INPUTS ===== */
+.input,.select{width:100%;padding:.6rem .9rem;background:var(--surface-3);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);font-family:var(--font-b);font-size:.88rem;outline:none;transition:border .2s}
+.input:focus,.select:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-dim)}
+.select{cursor:pointer}
+.select option{background:var(--surface-2)}
+.form-group{display:flex;flex-direction:column;gap:.4rem}
+.form-group label{font-size:.8rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em}
+.form-row{display:grid;gap:1rem}
+.form-row-2{grid-template-columns:1fr 1fr}
+.form-row-3{grid-template-columns:1fr 1fr 1fr}
+
+/* ===== CARDS ===== */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.5rem}
+.card-sm{padding:1rem}
+.card-glow-teal{box-shadow:0 0 30px var(--teal-dim);border-color:rgba(0,212,255,.2)}
+.card-glow-pi{box-shadow:0 0 30px var(--pi-dim);border-color:rgba(124,58,237,.25)}
+
+/* ===================== NAVBAR ===================== */
+#navbar{position:fixed;top:0;left:0;right:0;z-index:100;height:64px;background:rgba(6,9,26,.85);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 2rem}
+.nav-logo{display:flex;align-items:center;gap:.6rem;font-family:var(--font-d);font-size:1.2rem;font-weight:800;color:var(--text);text-decoration:none;margin-right:2.5rem;white-space:nowrap}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--pi),var(--teal));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:800;color:#fff;flex-shrink:0}
+.nav-links{display:flex;align-items:center;gap:.25rem;flex:1}
+.nav-links a{padding:.4rem .85rem;border-radius:var(--rs);color:var(--text-muted);font-size:.85rem;font-weight:500;text-decoration:none;transition:all .2s;cursor:pointer}
+.nav-links a:hover,.nav-links a.active{color:var(--teal);background:var(--teal-dim)}
+.nav-right{display:flex;align-items:center;gap:.75rem;margin-left:auto}
+.user-pill{display:flex;align-items:center;gap:.6rem;background:var(--surface-2);border:1px solid var(--border);border-radius:40px;padding:.3rem .6rem .3rem .4rem;font-size:.82rem}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--pi),var(--teal));display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff;flex-shrink:0}
+
+/* ===================== LANDING ===================== */
+#page-landing{padding-top:64px}
+
+/* HERO */
+.hero{position:relative;min-height:90vh;display:flex;align-items:center;overflow:hidden;padding:4rem 2rem}
+.hero-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hero-orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.35}
+.hero-orb-1{width:500px;height:500px;background:radial-gradient(circle,var(--pi),transparent);top:-100px;right:-100px}
+.hero-orb-2{width:400px;height:400px;background:radial-gradient(circle,var(--teal),transparent);bottom:-50px;left:10%}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:60px 60px;opacity:.2}
+.hero-content{position:relative;max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;width:100%}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:.5rem;padding:.3rem .8rem;background:var(--pi-dim);border:1px solid rgba(168,85,247,.3);border-radius:20px;font-size:.75rem;font-weight:700;color:var(--pi-bright);letter-spacing:.08em;text-transform:uppercase;margin-bottom:1.25rem}
+.hero-title{font-family:var(--font-d);font-size:clamp(2rem,4vw,3.2rem);font-weight:800;line-height:1.15;margin-bottom:1.25rem}
+.hero-title span{background:linear-gradient(135deg,var(--teal),var(--pi-bright));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-subtitle{color:var(--text-muted);font-size:1.05rem;max-width:480px;margin-bottom:2rem;line-height:1.7}
+.hero-cta{display:flex;gap:1rem;flex-wrap:wrap}
+.hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:2rem;padding-top:2rem;border-top:1px solid var(--border)}
+.hero-stat-value{font-family:var(--font-d);font-size:1.6rem;font-weight:800;color:var(--teal)}
+.hero-stat-label{font-size:.78rem;color:var(--text-muted)}
+.hero-visual{position:relative}
+.rate-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.rate-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+.rate-card-title{font-family:var(--font-d);font-weight:700;font-size:1rem}
+.rate-row{display:flex;justify-content:space-between;align-items:center;padding:.7rem 0;border-bottom:1px solid var(--border)}
+.rate-row:last-child{border-bottom:none}
+.rate-route{font-size:.82rem;color:var(--text-muted)}
+.rate-price{font-family:var(--font-m);font-size:.95rem;font-weight:500;color:var(--teal)}
+.rate-badge{font-size:.7rem;color:var(--text-dim)}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(0,229,160,.4);animation:pulse-anim 2s infinite}
+@keyframes pulse-anim{0%{box-shadow:0 0 0 0 rgba(0,229,160,.4)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+
+/* SERVICES SECTION */
+.section{padding:5rem 2rem;max-width:1200px;margin:0 auto}
+.section-tag{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--teal);margin-bottom:.75rem}
+.section-title{font-family:var(--font-d);font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;margin-bottom:1rem}
+.section-sub{color:var(--text-muted);max-width:600px;margin-bottom:3rem}
+.services-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+.service-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.75rem;transition:all .3s;cursor:default}
+.service-card:hover{border-color:var(--teal);box-shadow:0 0 30px var(--teal-dim);transform:translateY(-4px)}
+.service-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:1rem}
+.service-icon-fcl{background:linear-gradient(135deg,rgba(0,212,255,.15),rgba(0,212,255,.05));border:1px solid rgba(0,212,255,.2)}
+.service-icon-air{background:linear-gradient(135deg,rgba(240,165,0,.15),rgba(240,165,0,.05));border:1px solid rgba(240,165,0,.2)}
+.service-icon-road{background:linear-gradient(135deg,rgba(0,229,160,.15),rgba(0,229,160,.05));border:1px solid rgba(0,229,160,.2)}
+.service-title{font-family:var(--font-d);font-weight:700;font-size:1rem;margin-bottom:.5rem}
+.service-desc{font-size:.85rem;color:var(--text-muted);line-height:1.6}
+.service-meta{display:flex;gap:.5rem;margin-top:1rem;flex-wrap:wrap}
+
+/* HOW IT WORKS */
+.steps-wrapper{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;position:relative}
+.steps-wrapper::before{content:'';position:absolute;top:28px;left:16%;right:16%;height:1px;background:linear-gradient(90deg,var(--teal),var(--pi-bright));opacity:.4}
+.step{text-align:center;padding:1.5rem 1rem}
+.step-num{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--pi),var(--teal));display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-size:1.1rem;font-weight:800;color:#fff;margin:0 auto 1.25rem;box-shadow:0 0 30px var(--pi-dim)}
+.step-title{font-family:var(--font-d);font-weight:700;margin-bottom:.5rem}
+.step-desc{font-size:.85rem;color:var(--text-muted);line-height:1.6}
+
+/* PRICING */
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+.plan-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:2rem;position:relative;transition:all .3s}
+.plan-card.featured{border-color:var(--pi);background:linear-gradient(135deg,var(--surface),rgba(124,58,237,.06));box-shadow:0 0 40px var(--pi-dim)}
+.plan-card.featured::before{content:'⭐ PHỔ BIẾN';position:absolute;top:-1px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--pi),var(--pi-bright));color:#fff;font-size:.65rem;font-weight:700;padding:.2rem .75rem;border-radius:0 0 8px 8px;letter-spacing:.06em}
+.plan-name{font-family:var(--font-d);font-size:1rem;font-weight:700;margin-bottom:.35rem}
+.plan-price{font-family:var(--font-d);font-size:2.2rem;font-weight:800;display:flex;align-items:baseline;gap:.3rem;margin:.75rem 0}
+.plan-price .unit{font-size:.85rem;font-weight:500;color:var(--text-muted)}
+.plan-price .period{font-size:.8rem;color:var(--text-dim)}
+.plan-desc{font-size:.83rem;color:var(--text-muted);margin-bottom:1.25rem;padding-bottom:1.25rem;border-bottom:1px solid var(--border)}
+.plan-features{list-style:none;display:flex;flex-direction:column;gap:.6rem;margin-bottom:1.5rem}
+.plan-features li{font-size:.83rem;display:flex;align-items:flex-start;gap:.5rem}
+.plan-features li::before{content:'✓';color:var(--green);font-weight:700;flex-shrink:0;margin-top:.1rem}
+.plan-features li.locked::before{content:'🔒';font-size:.75rem}
+.plan-features li.locked{color:var(--text-dim)}
+
+/* KNOWLEDGE PREVIEW */
+.knowledge-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem}
+.knowledge-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;display:flex;gap:1rem;align-items:flex-start;transition:all .3s}
+.knowledge-item:hover{border-color:var(--pi-bright);box-shadow:0 0 20px var(--pi-dim)}
+.knowledge-thumb{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,var(--pi-dim),rgba(168,85,247,.05));border:1px solid var(--pi-dim);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0}
+.knowledge-title{font-weight:600;font-size:.9rem;margin-bottom:.25rem}
+.knowledge-meta{font-size:.78rem;color:var(--text-muted)}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:3rem 2rem;margin-top:4rem}
+.footer-inner{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem}
+.footer-logo{font-family:var(--font-d);font-size:1.1rem;font-weight:800;margin-bottom:.75rem}
+.footer-desc{font-size:.82rem;color:var(--text-muted);line-height:1.6}
+.footer-col h4{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin-bottom.75rem;margin-bottom:.75rem}
+.footer-col a{display:block;font-size:.82rem;color:var(--text-muted);margin-bottom:.4rem;text-decoration:none;cursor:pointer;transition:color .2s}
+.footer-col a:hover{color:var(--teal)}
+.footer-bottom{max-width:1200px;margin:2rem auto 0;padding-top:1.5rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--text-dim)}
+
+/* ===================== APP SHELL ===================== */
+#page-app{display:none;padding-top:64px;min-height:100vh}
+.app-layout{display:flex;min-height:calc(100vh - 64px)}
+
+/* SIDEBAR */
+.sidebar{width:240px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);padding:1.25rem;display:flex;flex-direction:column;gap:.25rem;position:sticky;top:64px;height:calc(100vh - 64px);overflow-y:auto}
+.sidebar-section{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);padding:.75rem .5rem .35rem;margin-top:.5rem}
+.sidebar-link{display:flex;align-items:center;gap:.65rem;padding:.6rem .85rem;border-radius:var(--rs);color:var(--text-muted);font-size:.87rem;font-weight:500;cursor:pointer;transition:all .2s;text-decoration:none;user-select:none}
+.sidebar-link:hover{background:var(--surface-2);color:var(--text)}
+.sidebar-link.active{background:var(--teal-dim);color:var(--teal);border:1px solid rgba(0,212,255,.15)}
+.sidebar-icon{width:18px;text-align:center;font-size:1rem}
+.sidebar-bottom{margin-top:auto;padding-top:1rem;border-top:1px solid var(--border)}
+.sub-status{background:linear-gradient(135deg,var(--pi-dim),transparent);border:1px solid rgba(168,85,247,.2);border-radius:var(--rs);padding:.85rem;margin-bottom:.75rem}
+.sub-status-title{font-size:.75rem;font-weight:700;color:var(--pi-bright);margin-bottom:.2rem}
+.sub-status-info{font-size:.72rem;color:var(--text-muted)}
+
+/* MAIN CONTENT */
+.app-main{flex:1;padding:2rem;overflow-x:hidden;min-width:0}
+.page-header{margin-bottom:2rem}
+.page-header h1{font-family:var(--font-d);font-size:1.6rem;font-weight:800;margin-bottom:.25rem}
+.page-header p{color:var(--text-muted);font-size:.9rem}
+
+/* DASHBOARD */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem}
+.stat-icon{font-size:1.4rem;margin-bottom:.75rem}
+.stat-value{font-family:var(--font-d);font-size:1.5rem;font-weight:800;margin-bottom:.2rem}
+.stat-label{font-size:.78rem;color:var(--text-muted)}
+.stat-change{font-size:.75rem;color:var(--green);margin-top:.2rem}
+
+/* RATE CALCULATOR */
+.calc-tabs{display:flex;gap:.5rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:.3rem;width:fit-content;margin-bottom:2rem}
+.calc-tab{padding:.45rem 1.1rem;border-radius:var(--rs);font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s;color:var(--text-muted);display:flex;align-items:center;gap:.4rem;border:none;background:transparent}
+.calc-tab.active{background:linear-gradient(135deg,var(--pi),var(--pi-bright));color:#fff;box-shadow:0 4px 15px var(--pi-dim)}
+.calc-panel{display:none}.calc-panel.active{display:block}
+.calc-form{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.75rem;margin-bottom:1.5rem}
+.calc-results{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.results-header{padding:1rem 1.5rem;background:var(--surface-2);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.results-title{font-family:var(--font-d);font-weight:700}
+.result-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.5fr;gap:1rem;padding:1rem 1.5rem;border-bottom:1px solid var(--border);align-items:center;transition:background .2s}
+.result-row:hover{background:var(--surface-2)}
+.result-row:last-child{border-bottom:none}
+.result-header-row{background:var(--surface-3);font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim)}
+.result-carrier{font-weight:600;font-size:.9rem}
+.result-route{font-size:.78rem;color:var(--text-muted);margin-top:.15rem}
+.result-price{font-family:var(--font-m);font-size:1rem;font-weight:700;color:var(--teal)}
+.result-price-unit{font-size:.7rem;color:var(--text-muted)}
+.result-transit{font-size:.82rem}
+
+/* KNOWLEDGE HUB */
+.knowledge-tabs{display:flex;gap:.5rem;margin-bottom:2rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:.3rem;width:fit-content}
+.k-tab{padding:.4rem 1rem;border-radius:var(--rs);font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s;color:var(--text-muted);border:none;background:transparent}
+.k-tab.active{background:var(--surface-3);color:var(--text)}
+.courses-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.25rem}
+.course-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.5rem;transition:all .3s;cursor:pointer;position:relative;overflow:hidden}
+.course-card:hover{border-color:var(--pi-bright);box-shadow:0 0 20px var(--pi-dim);transform:translateY(-2px)}
+.course-card.locked::after{content:'';position:absolute;inset:0;background:rgba(6,9,26,.5);backdrop-filter:blur(2px);border-radius:var(--r)}
+.course-lock-overlay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;text-align:center;pointer-events:none}
+.course-level{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.75rem}
+.course-level.basic{color:var(--green)}.course-level.mid{color:var(--gold)}.course-level.adv{color:var(--pi-bright)}
+.course-title{font-family:var(--font-d);font-weight:700;margin-bottom:.5rem;font-size:.95rem}
+.course-meta{font-size:.78rem;color:var(--text-muted);display:flex;gap:1rem;margin-top:.75rem}
+.progress-bar{height:4px;background:var(--surface-3);border-radius:2px;margin-top:1rem;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--pi),var(--teal));border-radius:2px;transition:width .4s}
+.templates-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.template-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.template-card:hover{border-color:var(--teal);box-shadow:0 0 15px var(--teal-dim)}
+.template-card.locked{cursor:not-allowed}
+.template-card.locked:hover{border-color:var(--border)}
+.template-card.locked::after{content:'';position:absolute;inset:0;background:rgba(6,9,26,.45);backdrop-filter:blur(2px)}
+.template-icon{font-size:1.8rem;margin-bottom:.75rem}
+.template-name{font-weight:600;font-size:.88rem;margin-bottom:.25rem}
+.template-format{font-size:.75rem;padding:.15rem .5rem;border-radius:4px;display:inline-block}
+.format-excel{background:rgba(0,229,160,.1);color:var(--green)}.format-word{background:rgba(0,212,255,.1);color:var(--teal)}.format-pdf{background:rgba(240,165,0,.1);color:var(--gold)}
+.lock-icon{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;font-size:1.5rem;pointer-events:none}
+
+/* ADMIN PANEL */
+.admin-tabs{display:flex;gap:.5rem;margin-bottom:2rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:.3rem;width:fit-content}
+.admin-tab{padding:.4rem 1rem;border-radius:var(--rs);font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s;color:var(--text-muted);border:none;background:transparent}
+.admin-tab.active{background:var(--surface-3);color:var(--text)}
+.rates-table{width:100%;border-collapse:collapse;font-size:.85rem}
+.rates-table th{text-align:left;padding:.75rem 1rem;background:var(--surface-3);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);font-weight:700;border-bottom:1px solid var(--border)}
+.rates-table td{padding:.75rem 1rem;border-bottom:1px solid var(--border);vertical-align:middle}
+.rates-table tr:hover td{background:var(--surface-2)}
+.table-wrapper{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:2rem}
+.add-rate-form{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.5rem}
+.add-rate-form h3{font-family:var(--font-d);font-weight:700;margin-bottom:1.25rem;padding-bottom:.75rem;border-bottom:1px solid var(--border)}
+
+/* ===================== MODALS ===================== */
+.modal-overlay{position:fixed;inset:0;background:rgba(6,9,26,.85);backdrop-filter:blur(8px);z-index:200;display:none;align-items:center;justify-content:center;padding:1.5rem}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:100%;max-width:480px;overflow:hidden;animation:modal-in .3s cubic-bezier(.34,1.56,.64,1)}
+.modal-wide{max-width:640px}
+@keyframes modal-in{from{opacity:0;transform:scale(.94) translateY(16px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-header{padding:1.5rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-header h2{font-family:var(--font-d);font-size:1.1rem;font-weight:700}
+.modal-close{background:none;border:none;color:var(--text-muted);font-size:1.25rem;cursor:pointer;padding:.25rem;border-radius:4px;transition:color .2s}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:1.5rem}
+.modal-footer{padding:1.25rem 1.5rem;border-top:1px solid var(--border);display:flex;gap:.75rem;justify-content:flex-end}
+
+/* AUTH MODAL */
+.auth-tabs{display:flex;gap:.5rem;background:var(--surface-2);border-radius:var(--rs);padding:.3rem;margin-bottom:1.5rem}
+.auth-tab{flex:1;padding:.5rem;border-radius:var(--rs);font-weight:600;font-size:.85rem;cursor:pointer;border:none;background:transparent;color:var(--text-muted);transition:all .2s}
+.auth-tab.active{background:var(--surface-3);color:var(--text)}
+.auth-form{display:none}.auth-form.active{display:flex;flex-direction:column;gap:1rem}
+.divider{display:flex;align-items:center;gap:.75rem;color:var(--text-dim);font-size:.78rem;margin:.5rem 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.pi-auth-btn{width:100%;padding:.65rem;background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(168,85,247,.1));border:1px solid rgba(168,85,247,.3);border-radius:var(--rs);color:var(--pi-bright);font-family:var(--font-b);font-size:.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.6rem;transition:all .2s}
+.pi-auth-btn:hover{background:linear-gradient(135deg,rgba(124,58,237,.3),rgba(168,85,247,.2));border-color:var(--pi-bright)}
+
+/* SUBSCRIBE MODAL */
+.sub-plans-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem}
+.sub-plan{background:var(--surface-2);border:2px solid var(--border);border-radius:var(--r);padding:1.25rem;cursor:pointer;transition:all .2s}
+.sub-plan:hover{border-color:var(--pi)}
+.sub-plan.selected{border-color:var(--pi-bright);background:var(--pi-dim);box-shadow:0 0 20px var(--pi-dim)}
+.sub-plan-name{font-family:var(--font-d);font-weight:700;margin-bottom:.4rem}
+.sub-plan-price{font-family:var(--font-m);font-size:1.3rem;font-weight:700;color:var(--gold);display:flex;align-items:baseline;gap:.35rem;margin-bottom:.75rem}
+.sub-plan-features{font-size:.78rem;color:var(--text-muted);line-height:1.7}
+.pi-coin-anim{display:flex;justify-content:center;margin:1rem 0}
+.pi-coin{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--pi),var(--pi-bright));display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:800;color:#fff;animation:coin-spin 3s ease-in-out infinite;box-shadow:0 0 30px var(--pi-dim)}
+@keyframes coin-spin{0%,100%{transform:rotateY(0) scale(1)}50%{transform:rotateY(360deg) scale(1.05)}}
+.payment-status{text-align:center;padding:1.5rem;display:none}
+.payment-status.active{display:block}
+.pay-spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--pi-bright);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto .75rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pay-success{font-size:2.5rem;animation:pop .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+
+/* TOAST */
+#toast-container{position:fixed;top:80px;right:1.5rem;z-index:300;display:flex;flex-direction:column;gap:.5rem}
+.toast{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--rs);padding:.75rem 1.1rem;font-size:.85rem;display:flex;align-items:center;gap:.6rem;max-width:320px;animation:toast-in .3s ease;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+@keyframes toast-in{from{opacity:0;transform:translateX(100%)}to{opacity:1;transform:translateX(0)}}
+.toast-success{border-left:3px solid var(--green)}
+.toast-error{border-left:3px solid var(--danger)}
+.toast-info{border-left:3px solid var(--teal)}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:1024px){
+  .hero-content{grid-template-columns:1fr;gap:2rem}
+  .hero-visual{display:none}
+  .services-grid{grid-template-columns:1fr}
+  .pricing-grid{grid-template-columns:1fr}
+  .footer-inner{grid-template-columns:1fr 1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .courses-grid{grid-template-columns:1fr}
+  .templates-grid{grid-template-columns:repeat(2,1fr)}
+  .result-row{grid-template-columns:1fr 1fr;gap:.5rem}
+  .form-row-2,.form-row-3{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  .sidebar{display:none}
+  .knowledge-grid{grid-template-columns:1fr}
+  .steps-wrapper{grid-template-columns:1fr;gap:1rem}
+  .steps-wrapper::before{display:none}
+  #navbar{padding:0 1rem}
+  .app-main{padding:1rem}
+}
+</style>
+</head>
+<body>
+
+<!-- =============== NAVBAR =============== -->
+<nav id="navbar">
+  <a class="nav-logo" onclick="goLanding()">
+    <div class="logo-icon">π</div>
+    PiFreight
+  </a>
+  <div class="nav-links" id="nav-links">
+    <a onclick="goLanding()">Trang chủ</a>
+    <a onclick="scrollToSection('services')">Dịch vụ</a>
+    <a onclick="scrollToSection('pricing')">Bảng giá</a>
+    <a onclick="scrollToSection('knowledge-preview')">Kiến thức</a>
+  </div>
+  <div class="nav-right" id="nav-right-guest">
+    <button class="btn btn-ghost btn-sm" onclick="openAuth('login')">Đăng nhập</button>
+    <button class="btn btn-primary btn-sm" onclick="openAuth('register')">Đăng ký</button>
+  </div>
+  <div class="nav-right hidden" id="nav-right-user">
+    <div class="user-pill">
+      <div class="user-avatar" id="user-avatar-nav">U</div>
+      <span id="user-name-nav">User</span>
+      <span id="user-sub-badge"></span>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="logout()">Đăng xuất</button>
+  </div>
+</nav>
+
+<!-- =============== TOAST =============== -->
+<div id="toast-container"></div>
+
+<!-- =============== LANDING PAGE =============== -->
+<div id="page-landing">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg">
+      <div class="hero-orb hero-orb-1"></div>
+      <div class="hero-orb hero-orb-2"></div>
+      <div class="hero-grid"></div>
+    </div>
+    <div class="hero-content">
+      <div class="hero-left">
+        <div class="hero-eyebrow">🌐 Powered by Pi Network</div>
+        <h1 class="hero-title">
+          Nền tảng Logistics<br>& Xuất Nhập Khẩu<br><span>thế hệ mới</span>
+        </h1>
+        <p class="hero-subtitle">Báo giá cước vận tải FCL, Air Freight & Road trong vài giây. Truy cập khóa học xuất nhập khẩu chuyên sâu. Thanh toán bằng Pi coin.</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary btn-lg" onclick="openAuth('register')">🚀 Bắt đầu miễn phí</button>
+          <button class="btn btn-ghost btn-lg" onclick="openAuth('login')">Đăng nhập</button>
+        </div>
+        <div class="hero-stats">
+          <div><div class="hero-stat-value">150+</div><div class="hero-stat-label">Tuyến vận tải</div></div>
+          <div><div class="hero-stat-value">5K+</div><div class="hero-stat-label">Doanh nghiệp</div></div>
+          <div><div class="hero-stat-value">24/7</div><div class="hero-stat-label">Cập nhật giá</div></div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="rate-card card-glow-teal">
+          <div class="rate-card-header">
+            <div class="rate-card-title">📦 Live Freight Rates</div>
+            <div class="flex items-center gap-2"><div class="pulse-dot"></div><span class="text-xs text-muted">Live</span></div>
+          </div>
+          <div class="rate-row"><div><div style="font-size:.82rem;font-weight:600">HCM → HAMBURG</div><div class="rate-route">FCL 20GP · MSC</div></div><div><div class="rate-price">$1,850</div><div class="rate-badge">25-28 ngày</div></div></div>
+          <div class="rate-row"><div><div style="font-size:.82rem;font-weight:600">SGN → FRA</div><div class="rate-route">Air · 100kg · Lufthansa</div></div><div><div class="rate-price">$450</div><div class="rate-badge">1-2 ngày</div></div></div>
+          <div class="rate-row"><div><div style="font-size:.82rem;font-weight:600">HCM → PHNOM PENH</div><div class="rate-route">Road FTL · 230km</div></div><div><div class="rate-price">$575</div><div class="rate-badge">1 ngày</div></div></div>
+          <div class="rate-row"><div><div style="font-size:.82rem;font-weight:600">HCM → LOS ANGELES</div><div class="rate-route">FCL 40GP · Hapag-Lloyd</div></div><div><div class="rate-price">$2,800</div><div class="rate-badge">18-21 ngày</div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <div id="services" style="background:linear-gradient(var(--bg),var(--surface) 30%,var(--bg));border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+  <div class="section">
+    <div class="section-tag">Dịch vụ báo giá</div>
+    <h2 class="section-title">Tra cứu cước vận tải<br>nhanh chóng & chính xác</h2>
+    <p class="section-sub">Hệ thống cơ sở dữ liệu giá cước được cập nhật liên tục từ các hãng tàu, hãng hàng không và nhà vận tải đường bộ hàng đầu.</p>
+    <div class="services-grid">
+      <div class="service-card">
+        <div class="service-icon service-icon-fcl">🚢</div>
+        <div class="service-title">FCL — Container Nguyên</div>
+        <div class="service-desc">Báo giá đường biển FCL cho 20GP, 40GP, 40HC. Hơn 60 cảng đích tại châu Âu, Mỹ, Đông Nam Á và Đông Bắc Á.</div>
+        <div class="service-meta">
+          <span class="badge badge-teal">20GP</span>
+          <span class="badge badge-teal">40GP</span>
+          <span class="badge badge-teal">40HC</span>
+        </div>
+      </div>
+      <div class="service-card">
+        <div class="service-icon service-icon-air">✈️</div>
+        <div class="service-title">Air Freight — Hàng Không</div>
+        <div class="service-desc">Cước hàng không từ SGN, HAN đến các sân bay lớn toàn cầu. Tính theo kg với giá cước cạnh tranh nhất.</div>
+        <div class="service-meta">
+          <span class="badge badge-gold">General</span>
+          <span class="badge badge-gold">Express</span>
+        </div>
+      </div>
+      <div class="service-card">
+        <div class="service-icon service-icon-road">🚛</div>
+        <div class="service-title">Road / Trucking</div>
+        <div class="service-desc">Vận tải đường bộ FTL nội địa và xuyên biên giới: Campuchia, Lào, Trung Quốc. Cước tính theo tuyến cố định.</div>
+        <div class="service-meta">
+          <span class="badge badge-green">FTL</span>
+          <span class="badge badge-green">Xuyên biên giới</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="section" style="text-align:center">
+    <div class="section-tag" style="display:inline-block">Quy trình</div>
+    <h2 class="section-title">Sử dụng đơn giản<br>chỉ 3 bước</h2>
+    <div class="steps-wrapper" style="max-width:900px;margin:0 auto">
+      <div class="step"><div class="step-num">1</div><div class="step-title">Tạo tài khoản</div><div class="step-desc">Đăng ký nhanh với email hoặc xác thực qua Pi Browser. Miễn phí hoàn toàn.</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-title">Tra cứu giá cước</div><div class="step-desc">Chọn loại hình vận tải, nhập điểm đi và điểm đến để nhận báo giá tức thì.</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-title">Subscribe bằng Pi</div><div class="step-desc">Mở khóa khóa học xuất nhập khẩu và tài liệu chuyên ngành bằng Pi coin.</div></div>
+    </div>
+  </div>
+
+  <!-- PRICING -->
+  <div id="pricing" style="background:linear-gradient(var(--bg),var(--surface-2) 30%,var(--bg));border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+  <div class="section">
+    <div class="section-tag">Bảng giá</div>
+    <h2 class="section-title">Thanh toán bằng Pi coin</h2>
+    <p class="section-sub">Tất cả gói subscription đều thanh toán bằng Pi — đồng tiền số của cộng đồng Pi Network với hơn 60 triệu người dùng toàn cầu.</p>
+    <div class="pricing-grid">
+      <div class="plan-card">
+        <div class="plan-name">🆓 Free</div>
+        <div class="plan-price"><span>0</span><span class="unit">Pi</span></div>
+        <div class="plan-desc">Truy cập cơ bản, không cần thẻ tín dụng</div>
+        <ul class="plan-features">
+          <li>Báo giá cước FCL/Air/Road</li>
+          <li>1 khóa học miễn phí (Incoterms cơ bản)</li>
+          <li>1 mẫu tài liệu (Commercial Invoice)</li>
+          <li class="locked">Tài liệu nâng cao</li>
+          <li class="locked">Tất cả khóa học</li>
+        </ul>
+        <button class="btn btn-ghost w-full" onclick="openAuth('register')">Bắt đầu miễn phí</button>
+      </div>
+      <div class="plan-card featured">
+        <div class="plan-name" style="margin-top:.75rem">⭐ Pioneer</div>
+        <div class="plan-price"><span style="color:var(--gold)">5</span><span class="unit" style="color:var(--gold)">π Pi</span><span class="period">/30 ngày</span></div>
+        <div class="plan-desc">Dành cho nhà xuất nhập khẩu chuyên nghiệp</div>
+        <ul class="plan-features">
+          <li>Tất cả tính năng Free</li>
+          <li>5 khóa học chuyên sâu (L/C, HS Code...)</li>
+          <li>6 mẫu tài liệu (Packing List, CO, BL...)</li>
+          <li>Cập nhật giá cước ưu tiên</li>
+          <li>Email support</li>
+        </ul>
+        <button class="btn btn-pi w-full" onclick="openSubscribeModal('basic')">💜 Đăng ký bằng Pi</button>
+      </div>
+      <div class="plan-card">
+        <div class="plan-name">🏆 Pro Pioneer</div>
+        <div class="plan-price"><span style="color:var(--gold)">15</span><span class="unit" style="color:var(--gold)">π Pi</span><span class="period">/90 ngày</span></div>
+        <div class="plan-desc">Cho doanh nghiệp, tiết kiệm 33% so với gói Pioneer</div>
+        <ul class="plan-features">
+          <li>Tất cả tính năng Pioneer</li>
+          <li>Khóa học không giới hạn + cập nhật mới</li>
+          <li>Tất cả mẫu tài liệu + template mới hàng tháng</li>
+          <li>Tư vấn nghiệp vụ qua email</li>
+          <li>Market insight hàng tuần</li>
+          <li>Ưu tiên hỗ trợ 24/7</li>
+        </ul>
+        <button class="btn btn-pi w-full" onclick="openSubscribeModal('pro')">💜 Đăng ký bằng Pi</button>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <!-- KNOWLEDGE PREVIEW -->
+  <div id="knowledge-preview" class="section">
+    <div class="section-tag">Kiến thức xuất nhập khẩu</div>
+    <h2 class="section-title">Học từ chuyên gia,<br>ứng dụng thực tế ngay</h2>
+    <p class="section-sub">Nội dung được biên soạn bởi các chuyên gia xuất nhập khẩu với 10+ năm kinh nghiệm tại thị trường Việt Nam.</p>
+    <div class="knowledge-grid">
+      <div class="knowledge-item"><div class="knowledge-thumb">📜</div><div><div class="knowledge-title">Incoterms 2020 Toàn Tập</div><div class="knowledge-meta">12 bài học · 4 giờ · <span class="text-green">Miễn phí</span></div></div></div>
+      <div class="knowledge-item"><div class="knowledge-thumb">💳</div><div><div class="knowledge-title">L/C — Thư tín dụng từ A–Z</div><div class="knowledge-meta">18 bài học · 6 giờ · <span class="badge badge-pi" style="font-size:.65rem">Pioneer</span></div></div></div>
+      <div class="knowledge-item"><div class="knowledge-thumb">🔢</div><div><div class="knowledge-title">HS Code & Thuế nhập khẩu</div><div class="knowledge-meta">10 bài học · 3 giờ · <span class="badge badge-pi" style="font-size:.65rem">Pioneer</span></div></div></div>
+      <div class="knowledge-item"><div class="knowledge-thumb">🖥️</div><div><div class="knowledge-title">Hải quan điện tử ECUS</div><div class="knowledge-meta">8 bài học · 2.5 giờ · <span class="badge badge-pi" style="font-size:.65rem">Pioneer</span></div></div></div>
+    </div>
+    <div style="text-align:center;margin-top:2.5rem">
+      <button class="btn btn-pi btn-lg" onclick="openAuth('register')">💜 Bắt đầu học ngay</button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-inner">
+      <div>
+        <div class="footer-logo flex items-center gap-2"><div class="logo-icon">π</div>PiFreight</div>
+        <p class="footer-desc" style="margin-top:.75rem">Nền tảng logistics & xuất nhập khẩu đầu tiên tích hợp thanh toán Pi coin. Kết nối doanh nghiệp Việt với thị trường toàn cầu.</p>
+        <div class="flex gap-2" style="margin-top:1rem">
+          <span class="badge badge-pi">Pi Network</span>
+          <span class="badge badge-teal">Logistics</span>
+        </div>
+      </div>
+      <div class="footer-col"><h4>Dịch vụ</h4><a>FCL — Biển</a><a>Air Freight</a><a>Road Trucking</a><a>Hải quan</a></div>
+      <div class="footer-col"><h4>Kiến thức</h4><a>Incoterms 2020</a><a>Thư tín dụng L/C</a><a>HS Code</a><a>ECUS</a></div>
+      <div class="footer-col"><h4>Công ty</h4><a>Về chúng tôi</a><a>Liên hệ</a><a>Điều khoản</a><a>Bảo mật</a></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2025 PiFreight. Built on Pi Network.</span>
+      <span>🌐 HCMC, Vietnam</span>
+    </div>
+  </footer>
+
+</div><!-- /page-landing -->
+
+<!-- =============== APP SHELL =============== -->
+<div id="page-app">
+  <div class="app-layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-section">Main</div>
+      <a class="sidebar-link active" onclick="showPanel('dashboard')" data-panel="dashboard"><span class="sidebar-icon">📊</span>Dashboard</a>
+      <a class="sidebar-link" onclick="showPanel('rates')" data-panel="rates"><span class="sidebar-icon">💱</span>Báo giá cước</a>
+      <div class="sidebar-section">Học tập</div>
+      <a class="sidebar-link" onclick="showPanel('knowledge')" data-panel="knowledge"><span class="sidebar-icon">📚</span>Khóa học XNK</a>
+      <a class="sidebar-link" onclick="showPanel('knowledge');switchKTab('templates')" data-panel="knowledge"><span class="sidebar-icon">📄</span>Tài liệu mẫu</a>
+      <div class="sidebar-section" id="admin-section" style="display:none">Quản trị</div>
+      <a class="sidebar-link" onclick="showPanel('admin')" data-panel="admin" id="admin-link" style="display:none"><span class="sidebar-icon">⚙️</span>Quản lý giá cước</a>
+      <a class="sidebar-link" onclick="showPanel('admin');switchAdminTab('users')" data-panel="admin" id="admin-users-link" style="display:none"><span class="sidebar-icon">👥</span>Người dùng</a>
+      <div class="sidebar-bottom">
+        <div class="sub-status" id="sidebar-sub-status">
+          <div class="sub-status-title">Gói Free</div>
+          <div class="sub-status-info">Nâng cấp để mở khóa nội dung</div>
+          <button class="btn btn-pi btn-sm w-full" style="margin-top:.65rem" onclick="openSubscribeModal('basic')">💜 Subscribe Pi</button>
+        </div>
+        <button class="btn btn-ghost btn-sm w-full" onclick="logout()">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="app-main">
+
+      <!-- DASHBOARD PANEL -->
+      <div id="panel-dashboard" class="app-panel">
+        <div class="page-header">
+          <h1>Xin chào, <span id="dash-username">User</span>! 👋</h1>
+          <p>Tổng quan hoạt động xuất nhập khẩu của bạn</p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-icon">💱</div><div class="stat-value" id="stat-quotes">0</div><div class="stat-label">Lần tra cứu giá</div><div class="stat-change">↑ Hôm nay</div></div>
+          <div class="stat-card"><div class="stat-icon">🚢</div><div class="stat-value">60+</div><div class="stat-label">Tuyến biển</div><div class="stat-change">FCL active</div></div>
+          <div class="stat-card"><div class="stat-icon">✈️</div><div class="stat-value">15+</div><div class="stat-label">Tuyến Air</div><div class="stat-change">Cập nhật hàng ngày</div></div>
+          <div class="stat-card"><div class="stat-icon">💜</div><div class="stat-value" id="stat-sub">Free</div><div class="stat-label">Gói hiện tại</div><div class="stat-change" id="stat-sub-exp"></div></div>
+        </div>
+        <!-- QUICK QUOTE -->
+        <div class="card" style="margin-bottom:1.5rem">
+          <h3 style="font-family:var(--font-d);font-weight:700;margin-bottom:1rem">⚡ Tra cứu nhanh — FCL</h3>
+          <div class="form-row form-row-3">
+            <div class="form-group"><label>Cảng đi</label><select class="select" id="qq-from"><option value="HCM">HCM (Cát Lái)</option><option value="HN">HAN (Hải Phòng)</option></select></div>
+            <div class="form-group"><label>Cảng đến</label><select class="select" id="qq-to"><option value="HAMBURG">Hamburg, DE</option><option value="ROTTERDAM">Rotterdam, NL</option><option value="LOS ANGELES">Los Angeles, US</option><option value="SINGAPORE">Singapore</option><option value="BUSAN">Busan, KR</option></select></div>
+            <div class="form-group"><label>Container</label><select class="select" id="qq-container"><option value="20GP">20GP</option><option value="40GP">40GP</option><option value="40HC">40HC</option></select></div>
+          </div>
+          <button class="btn btn-primary" style="margin-top:1rem" onclick="quickQuote()">🔍 Tra cứu ngay</button>
+          <div id="qq-result" style="margin-top:1rem;display:none"></div>
+        </div>
+        <!-- MARKET UPDATE -->
+        <div class="card">
+          <h3 style="font-family:var(--font-d);font-weight:700;margin-bottom:1rem">📈 Cập nhật thị trường</h3>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem">
+            <div style="background:var(--surface-2);border-radius:var(--rs);padding:1rem;border:1px solid var(--border)"><div style="font-size:.75rem;color:var(--text-muted);margin-bottom:.3rem">SCFI (Shanghai)</div><div style="font-family:var(--font-m);font-size:1.1rem;color:var(--teal)">1,842</div><div style="font-size:.72rem;color:var(--green)">↑ 2.3%</div></div>
+            <div style="background:var(--surface-2);border-radius:var(--rs);padding:1rem;border:1px solid var(--border)"><div style="font-size:.75rem;color:var(--text-muted);margin-bottom:.3rem">BDI Index</div><div style="font-family:var(--font-m);font-size:1.1rem;color:var(--gold)">1,547</div><div style="font-size:.72rem;color:var(--danger)">↓ 0.8%</div></div>
+            <div style="background:var(--surface-2);border-radius:var(--rs);padding:1rem;border:1px solid var(--border)"><div style="font-size:.75rem;color:var(--text-muted);margin-bottom:.3rem">USD/VND</div><div style="font-family:var(--font-m);font-size:1.1rem;color:var(--text)">25,480</div><div style="font-size:.72rem;color:var(--text-muted)">Ổn định</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RATE CALCULATOR PANEL -->
+      <div id="panel-rates" class="app-panel hidden">
+        <div class="page-header">
+          <h1>💱 Báo giá cước vận tải</h1>
+          <p>Tra cứu giá cước FCL, Air Freight và Road/Trucking</p>
+        </div>
+        <div class="calc-tabs">
+          <button class="calc-tab active" onclick="switchCalcTab('fcl')">🚢 FCL Biển</button>
+          <button class="calc-tab" onclick="switchCalcTab('air')">✈️ Air Freight</button>
+          <button class="calc-tab" onclick="switchCalcTab('road')">🚛 Road/Trucking</button>
+        </div>
+
+        <!-- FCL -->
+        <div id="calc-fcl" class="calc-panel active">
+          <div class="calc-form">
+            <div class="form-row form-row-3" style="margin-bottom:1rem">
+              <div class="form-group"><label>Cảng xuất phát</label><select class="select" id="fcl-from"><option value="">-- Chọn cảng --</option><option value="HCM">HCM – Cát Lái</option><option value="HN">HAN – Hải Phòng</option></select></div>
+              <div class="form-group"><label>Cảng đích</label><select class="select" id="fcl-to"><option value="">-- Chọn cảng --</option><option value="HAMBURG">Hamburg (DE)</option><option value="ROTTERDAM">Rotterdam (NL)</option><option value="LOS ANGELES">Los Angeles (US)</option><option value="SINGAPORE">Singapore</option><option value="BUSAN">Busan (KR)</option><option value="YOKOHAMA">Yokohama (JP)</option></select></div>
+              <div class="form-group"><label>Loại container</label><select class="select" id="fcl-container"><option value="">-- Chọn --</option><option value="20GP">20GP (20 feet standard)</option><option value="40GP">40GP (40 feet standard)</option><option value="40HC">40HC (40 feet high cube)</option></select></div>
+            </div>
+            <div class="form-row form-row-2">
+              <div class="form-group"><label>Hàng hóa (tùy chọn)</label><select class="select" id="fcl-cargo"><option value="general">General Cargo</option><option value="dangerous">Dangerous Goods (DG)</option><option value="reefer">Reefer (Lạnh)</option><option value="oog">OOG (Quá khổ)</option></select></div>
+              <div class="form-group"><label>Điều kiện thương mại</label><select class="select" id="fcl-incoterm"><option value="FOB">FOB (Free on Board)</option><option value="CIF">CIF (Cost+Insurance+Freight)</option><option value="CFR">CFR (Cost and Freight)</option><option value="EXW">EXW (Ex-Works)</option></select></div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:1.25rem" onclick="calculateFCL()">🔍 Tra cứu giá cước</button>
+          </div>
+          <div class="calc-results" id="fcl-results" style="display:none">
+            <div class="results-header"><div class="results-title">Kết quả báo giá FCL</div><div id="fcl-result-count" class="text-sm text-muted"></div></div>
+            <div class="result-row result-header-row"><span>Hãng tàu / Tuyến</span><span>Giá cơ bản</span><span>Phụ phí BAF</span><span>Thời gian</span><span>Hành động</span></div>
+            <div id="fcl-result-rows"></div>
+          </div>
+        </div>
+
+        <!-- AIR -->
+        <div id="calc-air" class="calc-panel">
+          <div class="calc-form">
+            <div class="form-row form-row-3" style="margin-bottom:1rem">
+              <div class="form-group"><label>Sân bay xuất phát</label><select class="select" id="air-from"><option value="">-- Chọn --</option><option value="SGN">SGN – TP.HCM</option><option value="HAN">HAN – Hà Nội</option></select></div>
+              <div class="form-group"><label>Sân bay đích</label><select class="select" id="air-to"><option value="">-- Chọn --</option><option value="FRA">FRA – Frankfurt (DE)</option><option value="LAX">LAX – Los Angeles (US)</option><option value="NRT">NRT – Tokyo (JP)</option><option value="SIN">SIN – Singapore</option><option value="ICN">ICN – Seoul (KR)</option></select></div>
+              <div class="form-group"><label>Trọng lượng (kg)</label><input type="number" class="input" id="air-weight" placeholder="Nhập kg..." min="1"></div>
+            </div>
+            <div class="form-row form-row-2">
+              <div class="form-group"><label>Thể tích (CBM)</label><input type="number" class="input" id="air-cbm" placeholder="Thể tích m³..." step="0.1"></div>
+              <div class="form-group"><label>Loại hàng</label><select class="select" id="air-type"><option value="general">General</option><option value="express">Express / Urgent</option><option value="perishable">Perishable (Dễ hỏng)</option></select></div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:1.25rem" onclick="calculateAir()">🔍 Tra cứu giá cước</button>
+          </div>
+          <div class="calc-results" id="air-results" style="display:none">
+            <div class="results-header"><div class="results-title">Kết quả báo giá Air Freight</div><div id="air-result-count" class="text-sm text-muted"></div></div>
+            <div class="result-row result-header-row"><span>Hãng bay / Tuyến</span><span>Tổng cước</span><span>Giá/kg</span><span>Transit</span><span>Hành động</span></div>
+            <div id="air-result-rows"></div>
+          </div>
+        </div>
+
+        <!-- ROAD -->
+        <div id="calc-road" class="calc-panel">
+          <div class="calc-form">
+            <div class="form-row form-row-3" style="margin-bottom:1rem">
+              <div class="form-group"><label>Điểm đi</label><select class="select" id="road-from"><option value="">-- Chọn --</option><option value="HCM">TP. Hồ Chí Minh</option><option value="HAN">Hà Nội</option></select></div>
+              <div class="form-group"><label>Điểm đến</label><select class="select" id="road-to"><option value="">-- Chọn --</option><option value="PHNOM PENH">Phnom Penh (KH)</option><option value="VIENTIANE">Vientiane (LA)</option><option value="HANOI">Hà Nội (VN)</option><option value="KUNMING">Côn Minh (CN)</option><option value="BANGKOK">Bangkok (TH)</option></select></div>
+              <div class="form-group"><label>Loại hình</label><select class="select" id="road-type"><option value="FTL">FTL (Nguyên chuyến)</option><option value="LTL">LTL (Ghép hàng)</option></select></div>
+            </div>
+            <div class="form-row form-row-2">
+              <div class="form-group"><label>Loại hàng hóa</label><select class="select" id="road-cargo"><option value="general">General Cargo</option><option value="agri">Nông sản / Thực phẩm</option><option value="dangerous">Hàng nguy hiểm</option></select></div>
+              <div class="form-group"><label>Khối lượng ước tính (tấn)</label><input type="number" class="input" id="road-weight" placeholder="Tấn..." min="0.1" step="0.5"></div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:1.25rem" onclick="calculateRoad()">🔍 Tra cứu giá cước</button>
+          </div>
+          <div class="calc-results" id="road-results" style="display:none">
+            <div class="results-header"><div class="results-title">Kết quả báo giá Road</div><div id="road-result-count" class="text-sm text-muted"></div></div>
+            <div class="result-row result-header-row"><span>Nhà vận tải / Tuyến</span><span>Giá cước</span><span>Khoảng cách</span><span>Transit</span><span>Hành động</span></div>
+            <div id="road-result-rows"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KNOWLEDGE HUB PANEL -->
+      <div id="panel-knowledge" class="app-panel hidden">
+        <div class="page-header">
+          <h1>📚 Kiến thức Xuất Nhập Khẩu</h1>
+          <p id="knowledge-sub-notice">Nâng cấp gói Pioneer để mở khóa toàn bộ nội dung</p>
+        </div>
+        <div class="knowledge-tabs">
+          <button class="k-tab active" id="ktab-courses" onclick="switchKTab('courses')">📖 Khóa học</button>
+          <button class="k-tab" id="ktab-templates" onclick="switchKTab('templates')">📄 Tài liệu mẫu</button>
+        </div>
+        <!-- COURSES -->
+        <div id="kpanel-courses">
+          <div class="courses-grid" id="courses-grid"></div>
+        </div>
+        <!-- TEMPLATES -->
+        <div id="kpanel-templates" style="display:none">
+          <div class="templates-grid" id="templates-grid"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN PANEL -->
+      <div id="panel-admin" class="app-panel hidden">
+        <div class="page-header">
+          <h1>⚙️ Quản lý Admin</h1>
+          <p>Quản lý giá cước vận tải và người dùng hệ thống</p>
+        </div>
+        <div class="admin-tabs">
+          <button class="admin-tab active" id="atab-rates" onclick="switchAdminTab('rates')">💱 Giá cước</button>
+          <button class="admin-tab" id="atab-users" onclick="switchAdminTab('users')">👥 Người dùng</button>
+        </div>
+
+        <!-- RATES MANAGEMENT -->
+        <div id="apanel-rates">
+          <div class="flex justify-between items-center" style="margin-bottom:1rem">
+            <div class="calc-tabs" style="margin-bottom:0">
+              <button class="calc-tab active" onclick="switchAdminRateTab('fcl')" id="arat-fcl">🚢 FCL</button>
+              <button class="calc-tab" onclick="switchAdminRateTab('air')" id="arat-air">✈️ Air</button>
+              <button class="calc-tab" onclick="switchAdminRateTab('road')" id="arat-road">🚛 Road</button>
+            </div>
+          </div>
+          <div class="table-wrapper" id="admin-rate-table-wrap">
+            <table class="rates-table" id="admin-rate-table">
+              <thead><tr><th>Từ</th><th>Đến</th><th>Container/KG</th><th>Giá (USD)</th><th>Thời gian</th><th>Hãng</th><th></th></tr></thead>
+              <tbody id="admin-rate-tbody"></tbody>
+            </table>
+          </div>
+          <div class="add-rate-form">
+            <h3 id="add-rate-title">➕ Thêm giá cước FCL</h3>
+            <div class="form-row form-row-3" style="margin-bottom:1rem" id="add-rate-fields"></div>
+            <button class="btn btn-primary" onclick="addRate()">Thêm giá cước</button>
+          </div>
+        </div>
+
+        <!-- USERS MANAGEMENT -->
+        <div id="apanel-users" style="display:none">
+          <div class="table-wrapper">
+            <table class="rates-table">
+              <thead><tr><th>Tên</th><th>Email</th><th>Vai trò</th><th>Gói</th><th>Ngày đăng ký</th><th></th></tr></thead>
+              <tbody id="admin-users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div><!-- /page-app -->
+
+<!-- =============== AUTH MODAL =============== -->
+<div class="modal-overlay" id="modal-auth">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Tài khoản PiFreight</h2>
+      <button class="modal-close" onclick="closeModal('modal-auth')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="atab-login" onclick="switchAuthTab('login')">Đăng nhập</button>
+        <button class="auth-tab" id="atab-register" onclick="switchAuthTab('register')">Đăng ký</button>
+      </div>
+      <!-- LOGIN -->
+      <div class="auth-form active" id="aform-login">
+        <div class="form-group"><label>Email</label><input type="email" class="input" id="login-email" placeholder="email@example.com"></div>
+        <div class="form-group"><label>Mật khẩu</label><input type="password" class="input" id="login-pass" placeholder="••••••••"></div>
+        <button class="btn btn-primary w-full" onclick="login()">Đăng nhập</button>
+        <div class="divider">hoặc</div>
+        <button class="pi-auth-btn" onclick="piLogin()">
+          <span style="font-size:1.1rem">π</span>Đăng nhập bằng Pi Network
+        </button>
+        <div style="text-align:center;font-size:.78rem;color:var(--text-muted);margin-top:.5rem">
+          Demo: <code style="color:var(--teal)">admin@pifreight.com</code> / <code style="color:var(--teal)">admin123</code>
+        </div>
+      </div>
+      <!-- REGISTER -->
+      <div class="auth-form" id="aform-register">
+        <div class="form-row form-row-2">
+          <div class="form-group"><label>Họ và tên</label><input type="text" class="input" id="reg-name" placeholder="Nguyễn Văn A"></div>
+          <div class="form-group"><label>Tên công ty</label><input type="text" class="input" id="reg-company" placeholder="Công ty ABC"></div>
+        </div>
+        <div class="form-group"><label>Email</label><input type="email" class="input" id="reg-email" placeholder="email@example.com"></div>
+        <div class="form-row form-row-2">
+          <div class="form-group"><label>Mật khẩu</label><input type="password" class="input" id="reg-pass" placeholder="••••••••"></div>
+          <div class="form-group"><label>Vai trò</label><select class="select" id="reg-role"><option value="exporter">Nhà xuất khẩu</option><option value="importer">Nhà nhập khẩu</option><option value="forwarder">Forwarder</option></select></div>
+        </div>
+        <button class="btn btn-primary w-full" onclick="register()">Tạo tài khoản</button>
+        <div class="divider">hoặc</div>
+        <button class="pi-auth-btn" onclick="piLogin()">
+          <span style="font-size:1.1rem">π</span>Đăng ký bằng Pi Network
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =============== SUBSCRIBE MODAL =============== -->
+<div class="modal-overlay" id="modal-subscribe">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <h2>💜 Subscribe bằng Pi coin</h2>
+      <button class="modal-close" onclick="closeModal('modal-subscribe')">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- PLAN SELECTION -->
+      <div id="sub-step-select">
+        <div class="sub-plans-grid">
+          <div class="sub-plan selected" id="sub-plan-basic" onclick="selectPlan('basic')">
+            <div class="sub-plan-name">⭐ Pioneer</div>
+            <div class="sub-plan-price"><span>5</span><span style="font-size:.8rem;color:var(--text-muted)">π / 30 ngày</span></div>
+            <div class="sub-plan-features">✓ 5 khóa học XNK<br>✓ 6 tài liệu mẫu<br>✓ Priority quotes</div>
+          </div>
+          <div class="sub-plan" id="sub-plan-pro" onclick="selectPlan('pro')">
+            <div class="sub-plan-name">🏆 Pro Pioneer</div>
+            <div class="sub-plan-price"><span>15</span><span style="font-size:.8rem;color:var(--text-muted)">π / 90 ngày</span></div>
+            <div class="sub-plan-features">✓ Tất cả khóa học<br>✓ Tất cả tài liệu<br>✓ Tư vấn chuyên gia</div>
+          </div>
+        </div>
+        <div class="pi-coin-anim"><div class="pi-coin">π</div></div>
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--rs);padding:1rem;margin-bottom:1rem">
+          <div style="font-size:.78rem;color:var(--text-muted);margin-bottom:.5rem">Thông tin thanh toán</div>
+          <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:.35rem"><span>Gói</span><span id="pay-plan-name" style="font-weight:600;color:var(--pi-bright)">Pioneer (30 ngày)</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:.35rem"><span>Số Pi</span><span id="pay-amount" style="font-family:var(--font-m);color:var(--gold);font-weight:700">5 π</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:.85rem"><span>Ví nhận</span><span style="font-family:var(--font-m);font-size:.75rem;color:var(--text-muted)">PiFreight App</span></div>
+        </div>
+        <div style="font-size:.75rem;color:var(--text-dim);text-align:center;margin-bottom:1rem">⚠️ Demo mode — Sandbox Pi Testnet. Không dùng Pi thật.</div>
+        <button class="btn btn-pi w-full btn-lg" onclick="initiatePayment()">
+          <span style="font-size:1rem">π</span> Thanh toán bằng Pi
+        </button>
+      </div>
+      <!-- PAYMENT PROCESSING -->
+      <div class="payment-status" id="sub-step-processing">
+        <div class="pay-spinner"></div>
+        <div style="font-weight:600;margin-bottom:.35rem" id="pay-status-text">Đang kết nối Pi Wallet...</div>
+        <div style="font-size:.82rem;color:var(--text-muted)">Vui lòng mở Pi Browser để xác nhận giao dịch</div>
+      </div>
+      <!-- SUCCESS -->
+      <div class="payment-status" id="sub-step-success">
+        <div class="pay-success">🎉</div>
+        <div style="font-family:var(--font-d);font-size:1.1rem;font-weight:700;margin:.75rem 0 .4rem">Thanh toán thành công!</div>
+        <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:1rem" id="pay-success-msg">Gói Pioneer đã được kích hoạt</div>
+        <button class="btn btn-primary" onclick="closeModal('modal-subscribe');renderKnowledge()">Khám phá ngay →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  STATE
+// ============================================================
+let USERS = JSON.parse(localStorage.getItem('pf_users') || '[]');
+let CURRENT_USER = JSON.parse(localStorage.getItem('pf_user') || 'null');
+let quoteCount = parseInt(localStorage.getItem('pf_qcount') || '0');
+let selectedPlan = 'basic';
+let currentAdminRateTab = 'fcl';
+
+// Default admin account
+if (!USERS.find(u => u.email === 'admin@pifreight.com')) {
+  USERS.push({ id: 'admin', name: 'Admin PiFreight', company: 'PiFreight', email: 'admin@pifreight.com', pass: 'admin123', role: 'admin', plan: 'pro', planExp: '2099-12-31', created: new Date().toISOString().slice(0,10) });
+  saveUsers();
+}
+
+// ============================================================
+//  FREIGHT DATA
+// ============================================================
+let RATES = JSON.parse(localStorage.getItem('pf_rates') || 'null') || {
+  fcl: [
+    { from:'HCM', to:'HAMBURG', container:'20GP', price:1850, transit:'25-28 days', carrier:'MSC' },
+    { from:'HCM', to:'HAMBURG', container:'40GP', price:2400, transit:'25-28 days', carrier:'MSC' },
+    { from:'HCM', to:'HAMBURG', container:'40HC', price:2550, transit:'25-28 days', carrier:'CMA CGM' },
+    { from:'HCM', to:'ROTTERDAM', container:'20GP', price:1920, transit:'27-30 days', carrier:'CMA CGM' },
+    { from:'HCM', to:'ROTTERDAM', container:'40GP', price:2500, transit:'27-30 days', carrier:'Hapag-Lloyd' },
+    { from:'HCM', to:'LOS ANGELES', container:'20GP', price:2200, transit:'18-21 days', carrier:'Hapag-Lloyd' },
+    { from:'HCM', to:'LOS ANGELES', container:'40GP', price:2800, transit:'18-21 days', carrier:'Evergreen' },
+    { from:'HCM', to:'SINGAPORE', container:'20GP', price:180, transit:'3-4 days', carrier:'PIL' },
+    { from:'HCM', to:'BUSAN', container:'20GP', price:420, transit:'6-8 days', carrier:'HMM' },
+    { from:'HN', to:'BUSAN', container:'20GP', price:350, transit:'5-7 days', carrier:'OOCL' },
+    { from:'HN', to:'YOKOHAMA', container:'20GP', price:480, transit:'7-9 days', carrier:'MOL' },
+    { from:'HN', to:'HAMBURG', container:'20GP', price:1780, transit:'26-29 days', carrier:'MSC' },
+  ],
+  air: [
+    { from:'SGN', to:'FRA', rate:4.5, min:250, transit:'1-2 days', carrier:'Lufthansa Cargo' },
+    { from:'SGN', to:'LAX', rate:5.2, min:300, transit:'1-2 days', carrier:'Vietnam Airlines' },
+    { from:'HAN', to:'NRT', rate:3.8, min:200, transit:'1 day', carrier:'ANA Cargo' },
+    { from:'SGN', to:'SIN', rate:1.2, min:80, transit:'Next day', carrier:'Singapore Airlines' },
+    { from:'SGN', to:'ICN', rate:3.5, min:180, transit:'1 day', carrier:'Korean Air Cargo' },
+    { from:'HAN', to:'FRA', rate:4.8, min:260, transit:'1-2 days', carrier:'Lufthansa Cargo' },
+  ],
+  road: [
+    { from:'HCM', to:'PHNOM PENH', km:230, price_per_km:2.5, transit:'1 day', carrier:'Logivan' },
+    { from:'HCM', to:'VIENTIANE', km:1400, price_per_km:2.8, transit:'3-4 days', carrier:'Sako Trans' },
+    { from:'HCM', to:'HANOI', km:1700, price_per_km:1.8, transit:'2-3 days', carrier:'Tân Hiệp Phát Logistics' },
+    { from:'HAN', to:'KUNMING', km:800, price_per_km:3.2, transit:'2 days', carrier:'Sino-Vietnam Trans' },
+    { from:'HCM', to:'BANGKOK', km:850, price_per_km:2.9, transit:'2-3 days', carrier:'SEA Trans' },
+  ]
+};
+
+const COURSES = [
+  { id:1, title:'Incoterms 2020 Toàn Tập', level:'basic', levelText:'Cơ bản', lessons:12, duration:'4h', locked:false, progress:0 },
+  { id:2, title:'L/C — Thư tín dụng từ A–Z', level:'mid', levelText:'Trung cấp', lessons:18, duration:'6h', locked:true, progress:0 },
+  { id:3, title:'HS Code & Thuế Nhập Khẩu', level:'adv', levelText:'Nâng cao', lessons:10, duration:'3h', locked:true, progress:0 },
+  { id:4, title:'Hải quan điện tử ECUS', level:'mid', levelText:'Trung cấp', lessons:8, duration:'2.5h', locked:true, progress:0 },
+  { id:5, title:'Chứng từ Xuất Khẩu Hoàn Chỉnh', level:'adv', levelText:'Nâng cao', lessons:14, duration:'5h', locked:true, progress:0 },
+  { id:6, title:'Đàm phán hợp đồng ngoại thương', level:'adv', levelText:'Nâng cao', lessons:10, duration:'4h', locked:true, progress:0 },
+];
+const TEMPLATES = [
+  { id:1, name:'Commercial Invoice', format:'Excel', icon:'📊', locked:false },
+  { id:2, name:'Packing List', format:'Excel', icon:'📦', locked:true },
+  { id:3, name:'Bill of Lading', format:'Word', icon:'🚢', locked:true },
+  { id:4, name:'Certificate of Origin (CO)', format:'Word', icon:'📜', locked:true },
+  { id:5, name:'LC Application Form', format:'PDF', icon:'💳', locked:true },
+  { id:6, name:'Customs Declaration', format:'Excel', icon:'🏛️', locked:true },
+  { id:7, name:'Phytosanitary Certificate', format:'PDF', icon:'🌿', locked:true },
+  { id:8, name:'Dangerous Goods Declaration', format:'PDF', icon:'⚠️', locked:true },
+  { id:9, name:'Insurance Certificate', format:'Word', icon:'🛡️', locked:true },
+];
+
+// ============================================================
+//  ROUTING & PANELS
+// ============================================================
+function goLanding() {
+  document.getElementById('page-landing').style.display = 'block';
+  document.getElementById('page-app').style.display = 'none';
+  updateNavLinks(false);
+  updateNavBars();
+}
+
+function goApp() {
+  document.getElementById('page-landing').style.display = 'none';
+  document.getElementById('page-app').style.display = 'block';
+  updateNavLinks(true);
+  updateNavBars();
+  updateDashboard();
+  renderKnowledge();
+  renderAdminRates('fcl');
+  renderAdminUsers();
+  showAdminLinks();
+}
+
+function showPanel(name) {
+  document.querySelectorAll('.app-panel').forEach(p => p.classList.add('hidden'));
+  document.getElementById('panel-' + name).classList.remove('hidden');
+  document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+  document.querySelectorAll(`.sidebar-link[data-panel="${name}"]`).forEach(l => l.classList.add('active'));
+}
+
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+}
+
+function updateNavLinks(inApp) {
+  const navLinks = document.getElementById('nav-links');
+  if (inApp) {
+    navLinks.innerHTML = `
+      <a onclick="showPanel('dashboard')" style="cursor:pointer">Dashboard</a>
+      <a onclick="showPanel('rates')" style="cursor:pointer">Báo giá cước</a>
+      <a onclick="showPanel('knowledge')" style="cursor:pointer">Khóa học</a>
+    `;
+  } else {
+    navLinks.innerHTML = `
+      <a onclick="goLanding()">Trang chủ</a>
+      <a onclick="scrollToSection('services')">Dịch vụ</a>
+      <a onclick="scrollToSection('pricing')">Bảng giá</a>
+      <a onclick="scrollToSection('knowledge-preview')">Kiến thức</a>
+    `;
+  }
+}
+
+function updateNavBars() {
+  const guestNav = document.getElementById('nav-right-guest');
+  const userNav = document.getElementById('nav-right-user');
+  if (CURRENT_USER) {
+    guestNav.classList.add('hidden');
+    userNav.classList.remove('hidden');
+    const initials = CURRENT_USER.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    document.getElementById('user-avatar-nav').textContent = initials;
+    document.getElementById('user-name-nav').textContent = CURRENT_USER.name.split(' ').pop();
+    const badge = document.getElementById('user-sub-badge');
+    if (CURRENT_USER.plan && CURRENT_USER.plan !== 'free') {
+      badge.innerHTML = `<span class="badge badge-pi" style="font-size:.65rem">${CURRENT_USER.plan === 'pro' ? '🏆 Pro' : '⭐ Pioneer'}</span>`;
+    } else { badge.innerHTML = ''; }
+  } else {
+    guestNav.classList.remove('hidden');
+    userNav.classList.add('hidden');
+  }
+}
+
+function showAdminLinks() {
+  if (!CURRENT_USER) return;
+  const isAdmin = CURRENT_USER.role === 'admin';
+  document.getElementById('admin-section').style.display = isAdmin ? 'block' : 'none';
+  document.getElementById('admin-link').style.display = isAdmin ? 'flex' : 'none';
+  document.getElementById('admin-users-link').style.display = isAdmin ? 'flex' : 'none';
+}
+
+// ============================================================
+//  AUTH
+// ============================================================
+function openAuth(tab) {
+  openModal('modal-auth');
+  switchAuthTab(tab);
+}
+function switchAuthTab(t) {
+  ['login','register'].forEach(x => {
+    document.getElementById('atab-'+x).classList.toggle('active', x===t);
+    document.getElementById('aform-'+x).classList.toggle('active', x===t);
+  });
+}
+function login() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const user = USERS.find(u => u.email === email && u.pass === pass);
+  if (!user) { showToast('Email hoặc mật khẩu không đúng', 'error'); return; }
+  CURRENT_USER = user;
+  localStorage.setItem('pf_user', JSON.stringify(user));
+  closeModal('modal-auth');
+  showToast(`Xin chào, ${user.name}! 👋`, 'success');
+  goApp();
+}
+function register() {
+  const name = document.getElementById('reg-name').value.trim();
+  const company = document.getElementById('reg-company').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+  const role = document.getElementById('reg-role').value;
+  if (!name || !email || !pass) { showToast('Vui lòng điền đầy đủ thông tin', 'error'); return; }
+  if (USERS.find(u => u.email === email)) { showToast('Email đã được sử dụng', 'error'); return; }
+  const user = { id: Date.now().toString(), name, company, email, pass, role, plan:'free', planExp: null, created: new Date().toISOString().slice(0,10) };
+  USERS.push(user);
+  saveUsers();
+  CURRENT_USER = user;
+  localStorage.setItem('pf_user', JSON.stringify(user));
+  closeModal('modal-auth');
+  showToast(`Tài khoản đã tạo! Chào mừng ${name} 🎉`, 'success');
+  goApp();
+}
+function piLogin() {
+  showToast('Đang kết nối Pi Browser...', 'info');
+  // Pi SDK init
+  if (typeof Pi !== 'undefined') {
+    Pi.init({ version: "2.0", sandbox: true });
+    Pi.authenticate(['username', 'payments'], function(payment) { console.log('incomplete payment', payment); })
+      .then(auth => {
+        const piUser = auth.user;
+        let user = USERS.find(u => u.email === `pi_${piUser.uid}@pifreight.app`);
+        if (!user) {
+          user = { id: piUser.uid, name: piUser.username || 'Pi Pioneer', company: 'Pi Network', email: `pi_${piUser.uid}@pifreight.app`, pass: '', role: 'exporter', plan:'free', planExp: null, created: new Date().toISOString().slice(0,10) };
+          USERS.push(user); saveUsers();
+        }
+        CURRENT_USER = user;
+        localStorage.setItem('pf_user', JSON.stringify(user));
+        closeModal('modal-auth');
+        showToast(`Chào mừng ${user.name} từ Pi Network! 💜`, 'success');
+        goApp();
+      })
+      .catch(e => showToast('Không thể kết nối Pi Browser. Thử demo login.', 'error'));
+  } else {
+    // Demo: simulate Pi login
+    const piUsername = 'PiPioneer_Demo';
+    let user = USERS.find(u => u.name === piUsername);
+    if (!user) {
+      user = { id: 'pi_demo', name: piUsername, company: 'Pi Network', email: 'pi_demo@pifreight.app', pass: '', role: 'exporter', plan:'free', planExp: null, created: new Date().toISOString().slice(0,10) };
+      USERS.push(user); saveUsers();
+    }
+    CURRENT_USER = user;
+    localStorage.setItem('pf_user', JSON.stringify(user));
+    setTimeout(() => {
+      closeModal('modal-auth');
+      showToast(`Xin chào ${piUsername}! (Demo mode) 💜`, 'success');
+      goApp();
+    }, 1200);
+  }
+}
+function logout() {
+  CURRENT_USER = null;
+  localStorage.removeItem('pf_user');
+  goLanding();
+  showToast('Đã đăng xuất', 'info');
+}
+function saveUsers() { localStorage.setItem('pf_users', JSON.stringify(USERS)); }
+
+// ============================================================
+//  DASHBOARD
+// ============================================================
+function updateDashboard() {
+  if (!CURRENT_USER) return;
+  document.getElementById('dash-username').textContent = CURRENT_USER.name.split(' ').pop();
+  document.getElementById('stat-quotes').textContent = quoteCount;
+  const plan = CURRENT_USER.plan || 'free';
+  document.getElementById('stat-sub').textContent = plan === 'pro' ? 'Pro 🏆' : plan === 'basic' ? 'Pioneer ⭐' : 'Free';
+  const expEl = document.getElementById('stat-sub-exp');
+  expEl.textContent = CURRENT_USER.planExp ? `Hết hạn: ${CURRENT_USER.planExp}` : 'Nâng cấp để mở khóa';
+  // Sidebar sub status
+  const subStatus = document.getElementById('sidebar-sub-status');
+  if (plan === 'free') {
+    subStatus.innerHTML = `<div class="sub-status-title">Gói Free</div><div class="sub-status-info">Nâng cấp để mở khóa nội dung</div><button class="btn btn-pi btn-sm w-full" style="margin-top:.65rem" onclick="openSubscribeModal('basic')">💜 Subscribe Pi</button>`;
+  } else {
+    subStatus.innerHTML = `<div class="sub-status-title">${plan === 'pro' ? '🏆 Pro Pioneer' : '⭐ Pioneer'}</div><div class="sub-status-info">Hết hạn: ${CURRENT_USER.planExp}</div><div class="badge badge-pi" style="margin-top:.5rem;font-size:.65rem">Đang hoạt động</div>`;
+  }
+}
+
+// ============================================================
+//  QUICK QUOTE
+// ============================================================
+function quickQuote() {
+  const from = document.getElementById('qq-from').value;
+  const to = document.getElementById('qq-to').value;
+  const container = document.getElementById('qq-container').value;
+  const rate = RATES.fcl.find(r => r.from === from && r.to === to && r.container === container);
+  const el = document.getElementById('qq-result');
+  el.style.display = 'block';
+  if (rate) {
+    el.innerHTML = `<div class="card card-glow-teal" style="padding:1rem"><div class="flex justify-between items-center"><div><div style="font-weight:700">${rate.carrier}</div><div class="text-muted text-sm">${from} → ${to} · ${container}</div></div><div style="text-align:right"><div style="font-family:var(--font-m);font-size:1.2rem;color:var(--teal);font-weight:700">$${rate.price.toLocaleString()}</div><div class="text-xs text-muted">${rate.transit}</div></div></div></div>`;
+    incrementQuote();
+  } else {
+    el.innerHTML = `<div style="color:var(--text-muted);font-size:.85rem;padding:.75rem;background:var(--surface-2);border-radius:var(--rs);border:1px solid var(--border)">⚠️ Chưa có giá cho tuyến này. Liên hệ để báo giá riêng.</div>`;
+  }
+}
+
+// ============================================================
+//  RATE CALCULATOR
+// ============================================================
+function switchCalcTab(tab) {
+  document.querySelectorAll('.calc-tab').forEach((t,i) => t.classList.toggle('active', ['fcl','air','road'][i] === tab));
+  document.querySelectorAll('.calc-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('calc-' + tab).classList.add('active');
+}
+
+function calculateFCL() {
+  const from = document.getElementById('fcl-from').value;
+  const to = document.getElementById('fcl-to').value;
+  const container = document.getElementById('fcl-container').value;
+  if (!from || !to || !container) { showToast('Vui lòng chọn đầy đủ thông tin', 'error'); return; }
+  const results = RATES.fcl.filter(r => r.from === from && r.to === to && r.container === container);
+  const el = document.getElementById('fcl-results');
+  el.style.display = 'block';
+  document.getElementById('fcl-result-count').textContent = `${results.length} kết quả`;
+  const tbody = document.getElementById('fcl-result-rows');
+  if (!results.length) {
+    tbody.innerHTML = `<div style="padding:2rem;text-align:center;color:var(--text-muted)">⚠️ Chưa có giá cho tuyến này. Liên hệ để báo giá thực tế.</div>`;
+  } else {
+    tbody.innerHTML = results.map(r => `
+      <div class="result-row">
+        <div><div class="result-carrier">${r.carrier}</div><div class="result-route">${r.from} → ${r.to} · ${r.container}</div></div>
+        <div><div class="result-price">$${r.price.toLocaleString()}</div><div class="result-price-unit">USD/container</div></div>
+        <div><span class="badge badge-teal">~$${Math.round(r.price*0.15)}</span></div>
+        <div class="result-transit">${r.transit}</div>
+        <div><button class="btn btn-ghost btn-sm" onclick="showToast('Đã gửi yêu cầu booking!','success')">📋 Book</button></div>
+      </div>`).join('');
+    incrementQuote();
+  }
+}
+
+function calculateAir() {
+  const from = document.getElementById('air-from').value;
+  const to = document.getElementById('air-to').value;
+  const weight = parseFloat(document.getElementById('air-weight').value) || 0;
+  if (!from || !to) { showToast('Vui lòng chọn sân bay', 'error'); return; }
+  if (!weight) { showToast('Vui lòng nhập trọng lượng', 'error'); return; }
+  const results = RATES.air.filter(r => r.from === from && r.to === to);
+  const el = document.getElementById('air-results');
+  el.style.display = 'block';
+  document.getElementById('air-result-count').textContent = `${results.length} kết quả`;
+  const tbody = document.getElementById('air-result-rows');
+  if (!results.length) {
+    tbody.innerHTML = `<div style="padding:2rem;text-align:center;color:var(--text-muted)">⚠️ Chưa có giá cho tuyến này.</div>`;
+  } else {
+    tbody.innerHTML = results.map(r => {
+      const total = Math.max(weight * r.rate, r.min);
+      return `
+        <div class="result-row">
+          <div><div class="result-carrier">${r.carrier}</div><div class="result-route">${r.from} → ${r.to} · ${weight}kg</div></div>
+          <div><div class="result-price">$${total.toFixed(0)}</div><div class="result-price-unit">USD total</div></div>
+          <div><span class="font-mono text-sm">$${r.rate}/kg</span></div>
+          <div class="result-transit">${r.transit}</div>
+          <div><button class="btn btn-ghost btn-sm" onclick="showToast('Đã gửi yêu cầu!','success')">📋 Book</button></div>
+        </div>`;
+    }).join('');
+    incrementQuote();
+  }
+}
+
+function calculateRoad() {
+  const from = document.getElementById('road-from').value;
+  const to = document.getElementById('road-to').value;
+  if (!from || !to) { showToast('Vui lòng chọn điểm đi và đến', 'error'); return; }
+  const results = RATES.road.filter(r => r.from === from && r.to === to);
+  const el = document.getElementById('road-results');
+  el.style.display = 'block';
+  document.getElementById('road-result-count').textContent = `${results.length} kết quả`;
+  const tbody = document.getElementById('road-result-rows');
+  if (!results.length) {
+    tbody.innerHTML = `<div style="padding:2rem;text-align:center;color:var(--text-muted)">⚠️ Chưa có giá cho tuyến này.</div>`;
+  } else {
+    tbody.innerHTML = results.map(r => {
+      const total = r.km * r.price_per_km;
+      return `
+        <div class="result-row">
+          <div><div class="result-carrier">${r.carrier}</div><div class="result-route">${r.from} → ${r.to} · FTL</div></div>
+          <div><div class="result-price">$${total.toFixed(0)}</div><div class="result-price-unit">USD/chuyến</div></div>
+          <div><span class="font-mono text-sm">${r.km} km</span></div>
+          <div class="result-transit">${r.transit}</div>
+          <div><button class="btn btn-ghost btn-sm" onclick="showToast('Đã gửi yêu cầu!','success')">📋 Book</button></div>
+        </div>`;
+    }).join('');
+    incrementQuote();
+  }
+}
+
+function incrementQuote() {
+  quoteCount++;
+  localStorage.setItem('pf_qcount', quoteCount);
+  document.getElementById('stat-quotes').textContent = quoteCount;
+}
+
+// ============================================================
+//  KNOWLEDGE HUB
+// ============================================================
+function switchKTab(tab) {
+  ['courses','templates'].forEach(t => {
+    document.getElementById('ktab-'+t).classList.toggle('active', t===tab);
+    document.getElementById('kpanel-'+t).style.display = t===tab ? 'block' : 'none';
+  });
+}
+
+function isSubscribed() {
+  if (!CURRENT_USER) return false;
+  const plan = CURRENT_USER.plan;
+  if (!plan || plan === 'free') return false;
+  if (CURRENT_USER.planExp && new Date(CURRENT_USER.planExp) < new Date()) return false;
+  return true;
+}
+
+function renderKnowledge() {
+  if (!CURRENT_USER) return;
+  const subscribed = isSubscribed();
+  document.getElementById('knowledge-sub-notice').innerHTML = subscribed
+    ? `<span class="badge badge-pi">💜 ${CURRENT_USER.plan === 'pro' ? 'Pro Pioneer' : 'Pioneer'}</span> — Toàn bộ nội dung đã mở khóa`
+    : 'Nâng cấp gói <button class="btn btn-pi btn-sm" onclick="openSubscribeModal(\'basic\')" style="margin-left:.5rem">💜 Subscribe Pi</button> để mở khóa toàn bộ';
+
+  // COURSES
+  const coursesEl = document.getElementById('courses-grid');
+  coursesEl.innerHTML = COURSES.map(c => {
+    const locked = !subscribed && c.locked;
+    return `<div class="course-card ${locked ? 'locked' : ''}" onclick="${locked ? `openSubscribeModal('basic')` : `showToast('Đang mở khóa học: ${c.title}','info')`}">
+      ${locked ? `<div class="course-lock-overlay"><div style="font-size:2rem">🔒</div><div style="font-size:.75rem;color:var(--text-muted);margin-top:.35rem">Pioneer để mở khóa</div></div>` : ''}
+      <div class="course-level ${c.level}">${c.levelText}</div>
+      <div class="course-title">${c.title}</div>
+      <div class="course-meta"><span>📖 ${c.lessons} bài</span><span>⏱ ${c.duration}</span>${!locked ? `<span class="text-green">✓ Đã mở</span>` : ''}</div>
+      ${!locked ? `<div class="progress-bar"><div class="progress-fill" style="width:${c.progress}%"></div></div>` : ''}
+    </div>`;
+  }).join('');
+
+  // TEMPLATES
+  const templatesEl = document.getElementById('templates-grid');
+  templatesEl.innerHTML = TEMPLATES.map(t => {
+    const locked = !subscribed && t.locked;
+    return `<div class="template-card ${locked ? 'locked' : ''}" onclick="${locked ? `openSubscribeModal('basic')` : `showToast('Đang tải ${t.name}...','info')`}">
+      ${locked ? `<div class="lock-icon">🔒</div>` : ''}
+      <div class="template-icon">${t.icon}</div>
+      <div class="template-name">${t.name}</div>
+      <span class="template-format format-${t.format.toLowerCase()}">${t.format}</span>
+      ${!locked ? `<div class="btn btn-ghost btn-sm" style="margin-top:.75rem;width:100%;justify-content:center">⬇ Tải xuống</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+//  SUBSCRIBE / PI PAYMENT
+// ============================================================
+function openSubscribeModal(planKey) {
+  if (!CURRENT_USER) { openAuth('login'); showToast('Vui lòng đăng nhập trước', 'info'); return; }
+  selectedPlan = planKey;
+  selectPlan(planKey);
+  document.getElementById('sub-step-select').style.display = 'block';
+  document.getElementById('sub-step-processing').style.display = 'none';
+  document.getElementById('sub-step-success').style.display = 'none';
+  document.getElementById('sub-step-processing').classList.remove('active');
+  document.getElementById('sub-step-success').classList.remove('active');
+  openModal('modal-subscribe');
+}
+
+function selectPlan(plan) {
+  selectedPlan = plan;
+  const prices = { basic: { amount: 5, name: 'Pioneer (30 ngày)' }, pro: { amount: 15, name: 'Pro Pioneer (90 ngày)' } };
+  ['basic','pro'].forEach(p => document.getElementById('sub-plan-'+p).classList.toggle('selected', p === plan));
+  document.getElementById('pay-plan-name').textContent = prices[plan].name;
+  document.getElementById('pay-amount').textContent = prices[plan].amount + ' π';
+}
+
+function initiatePayment() {
+  document.getElementById('sub-step-select').style.display = 'none';
+  document.getElementById('sub-step-processing').style.display = 'block';
+  document.getElementById('sub-step-processing').classList.add('active');
+  const amounts = { basic: 5, pro: 15 };
+  const amount = amounts[selectedPlan];
+
+  if (typeof Pi !== 'undefined') {
+    Pi.init({ version: "2.0", sandbox: true });
+    Pi.authenticate(['payments'], function(payment) { console.log('incomplete:', payment); })
+      .then(() => {
+        Pi.createPayment({
+          amount: amount,
+          memo: `PiFreight ${selectedPlan === 'pro' ? 'Pro Pioneer' : 'Pioneer'} Subscription`,
+          metadata: { planId: selectedPlan, userId: CURRENT_USER.id }
+        }, {
+          onReadyForServerApproval: function(paymentId) {
+            document.getElementById('pay-status-text').textContent = 'Đang xác nhận với blockchain...';
+            // Server-side approval (simulated)
+            console.log('Server approve paymentId:', paymentId);
+          },
+          onReadyForServerCompletion: function(paymentId, txid) {
+            console.log('Complete txid:', txid);
+            completeSubscription();
+          },
+          onCancel: function(paymentId) {
+            document.getElementById('sub-step-processing').style.display = 'none';
+            document.getElementById('sub-step-select').style.display = 'block';
+            showToast('Giao dịch đã hủy', 'error');
+          },
+          onError: function(error, payment) {
+            document.getElementById('sub-step-processing').style.display = 'none';
+            document.getElementById('sub-step-select').style.display = 'block';
+            showToast('Lỗi giao dịch: ' + error.message, 'error');
+          }
+        });
+      });
+  } else {
+    // Demo simulation
+    document.getElementById('pay-status-text').textContent = 'Đang kết nối Pi Wallet...';
+    setTimeout(() => { document.getElementById('pay-status-text').textContent = 'Đang xác nhận trên blockchain...'; }, 1000);
+    setTimeout(() => { document.getElementById('pay-status-text').textContent = 'Đang hoàn tất giao dịch...'; }, 2200);
+    setTimeout(completeSubscription, 3500);
+  }
+}
+
+function completeSubscription() {
+  const durations = { basic: 30, pro: 90 };
+  const exp = new Date();
+  exp.setDate(exp.getDate() + durations[selectedPlan]);
+  CURRENT_USER.plan = selectedPlan;
+  CURRENT_USER.planExp = exp.toISOString().slice(0,10);
+  const idx = USERS.findIndex(u => u.id === CURRENT_USER.id);
+  if (idx >= 0) USERS[idx] = CURRENT_USER;
+  saveUsers();
+  localStorage.setItem('pf_user', JSON.stringify(CURRENT_USER));
+  document.getElementById('sub-step-processing').style.display = 'none';
+  document.getElementById('sub-step-success').style.display = 'block';
+  document.getElementById('sub-step-success').classList.add('active');
+  document.getElementById('pay-success-msg').textContent = `Gói ${selectedPlan === 'pro' ? 'Pro Pioneer' : 'Pioneer'} đã được kích hoạt đến ${CURRENT_USER.planExp}`;
+  updateDashboard();
+  showToast('🎉 Subscription thành công!', 'success');
+}
+
+// ============================================================
+//  ADMIN
+// ============================================================
+function switchAdminTab(tab) {
+  ['rates','users'].forEach(t => {
+    document.getElementById('atab-'+t).classList.toggle('active', t===tab);
+    document.getElementById('apanel-'+t).style.display = t===tab ? 'block' : 'none';
+  });
+}
+
+function switchAdminRateTab(tab) {
+  currentAdminRateTab = tab;
+  ['fcl','air','road'].forEach(t => {
+    document.getElementById('arat-'+t).classList.toggle('active', t===tab);
+  });
+  renderAdminRates(tab);
+  updateAddRateForm(tab);
+}
+
+function renderAdminRates(tab) {
+  const tbody = document.getElementById('admin-rate-tbody');
+  const table = document.getElementById('admin-rate-table');
+  if (tab === 'fcl') {
+    table.querySelector('thead tr').innerHTML = '<th>Từ</th><th>Đến</th><th>Container</th><th>Giá (USD)</th><th>Transit</th><th>Hãng tàu</th><th></th>';
+    tbody.innerHTML = RATES.fcl.map((r,i) => `<tr><td>${r.from}</td><td>${r.to}</td><td><span class="badge badge-teal">${r.container}</span></td><td class="font-mono">$${r.price.toLocaleString()}</td><td>${r.transit}</td><td>${r.carrier}</td><td><button class="btn btn-danger btn-sm" onclick="deleteRate('fcl',${i})">✕</button></td></tr>`).join('');
+  } else if (tab === 'air') {
+    table.querySelector('thead tr').innerHTML = '<th>Từ</th><th>Đến</th><th>Giá/kg (USD)</th><th>Min charge</th><th>Transit</th><th>Hãng</th><th></th>';
+    tbody.innerHTML = RATES.air.map((r,i) => `<tr><td>${r.from}</td><td>${r.to}</td><td class="font-mono">$${r.rate}</td><td class="font-mono">$${r.min}</td><td>${r.transit}</td><td>${r.carrier}</td><td><button class="btn btn-danger btn-sm" onclick="deleteRate('air',${i})">✕</button></td></tr>`).join('');
+  } else {
+    table.querySelector('thead tr').innerHTML = '<th>Từ</th><th>Đến</th><th>Khoảng cách</th><th>Giá/km (USD)</th><th>Transit</th><th>Đơn vị</th><th></th>';
+    tbody.innerHTML = RATES.road.map((r,i) => `<tr><td>${r.from}</td><td>${r.to}</td><td>${r.km} km</td><td class="font-mono">$${r.price_per_km}</td><td>${r.transit}</td><td>${r.carrier}</td><td><button class="btn btn-danger btn-sm" onclick="deleteRate('road',${i})">✕</button></td></tr>`).join('');
+  }
+  updateAddRateForm(tab);
+}
+
+function updateAddRateForm(tab) {
+  const title = document.getElementById('add-rate-title');
+  const fields = document.getElementById('add-rate-fields');
+  if (tab === 'fcl') {
+    title.textContent = '➕ Thêm giá cước FCL';
+    fields.className = 'form-row form-row-3';
+    fields.innerHTML = `
+      <div class="form-group"><label>Port đi</label><input class="input" id="nr-from" placeholder="HCM"></div>
+      <div class="form-group"><label>Port đến</label><input class="input" id="nr-to" placeholder="HAMBURG"></div>
+      <div class="form-group"><label>Container</label><select class="select" id="nr-container"><option>20GP</option><option>40GP</option><option>40HC</option></select></div>
+      <div class="form-group"><label>Giá (USD)</label><input type="number" class="input" id="nr-price" placeholder="2000"></div>
+      <div class="form-group"><label>Transit</label><input class="input" id="nr-transit" placeholder="25-28 days"></div>
+      <div class="form-group"><label>Hãng tàu</label><input class="input" id="nr-carrier" placeholder="MSC"></div>`;
+  } else if (tab === 'air') {
+    title.textContent = '➕ Thêm giá cước Air';
+    fields.className = 'form-row form-row-3';
+    fields.innerHTML = `
+      <div class="form-group"><label>Từ (airport)</label><input class="input" id="nr-from" placeholder="SGN"></div>
+      <div class="form-group"><label>Đến (airport)</label><input class="input" id="nr-to" placeholder="FRA"></div>
+      <div class="form-group"><label>Giá/kg (USD)</label><input type="number" class="input" id="nr-rate" step="0.1" placeholder="4.5"></div>
+      <div class="form-group"><label>Min charge (USD)</label><input type="number" class="input" id="nr-min" placeholder="250"></div>
+      <div class="form-group"><label>Transit</label><input class="input" id="nr-transit" placeholder="1-2 days"></div>
+      <div class="form-group"><label>Hãng bay</label><input class="input" id="nr-carrier" placeholder="Lufthansa"></div>`;
+  } else {
+    title.textContent = '➕ Thêm giá cước Road';
+    fields.className = 'form-row form-row-3';
+    fields.innerHTML = `
+      <div class="form-group"><label>Điểm đi</label><input class="input" id="nr-from" placeholder="HCM"></div>
+      <div class="form-group"><label>Điểm đến</label><input class="input" id="nr-to" placeholder="PHNOM PENH"></div>
+      <div class="form-group"><label>Khoảng cách (km)</label><input type="number" class="input" id="nr-km" placeholder="230"></div>
+      <div class="form-group"><label>Giá/km (USD)</label><input type="number" class="input" id="nr-price-km" step="0.1" placeholder="2.5"></div>
+      <div class="form-group"><label>Transit</label><input class="input" id="nr-transit" placeholder="1 day"></div>
+      <div class="form-group"><label>Đơn vị vận tải</label><input class="input" id="nr-carrier" placeholder="Logivan"></div>`;
+  }
+}
+
+function addRate() {
+  const from = document.getElementById('nr-from')?.value.trim().toUpperCase();
+  const to = document.getElementById('nr-to')?.value.trim().toUpperCase();
+  const transit = document.getElementById('nr-transit')?.value.trim();
+  const carrier = document.getElementById('nr-carrier')?.value.trim();
+  if (!from || !to || !transit || !carrier) { showToast('Vui lòng điền đầy đủ', 'error'); return; }
+  if (currentAdminRateTab === 'fcl') {
+    const container = document.getElementById('nr-container').value;
+    const price = parseFloat(document.getElementById('nr-price').value);
+    if (!price) { showToast('Vui lòng nhập giá', 'error'); return; }
+    RATES.fcl.push({ from, to, container, price, transit, carrier });
+  } else if (currentAdminRateTab === 'air') {
+    const rate = parseFloat(document.getElementById('nr-rate').value);
+    const min = parseFloat(document.getElementById('nr-min').value);
+    RATES.air.push({ from, to, rate, min, transit, carrier });
+  } else {
+    const km = parseInt(document.getElementById('nr-km').value);
+    const price_per_km = parseFloat(document.getElementById('nr-price-km').value);
+    RATES.road.push({ from, to, km, price_per_km, transit, carrier });
+  }
+  localStorage.setItem('pf_rates', JSON.stringify(RATES));
+  renderAdminRates(currentAdminRateTab);
+  showToast('Đã thêm giá cước thành công ✓', 'success');
+}
+
+function deleteRate(tab, idx) {
+  RATES[tab].splice(idx, 1);
+  localStorage.setItem('pf_rates', JSON.stringify(RATES));
+  renderAdminRates(tab);
+  showToast('Đã xóa', 'info');
+}
+
+function renderAdminUsers() {
+  const tbody = document.getElementById('admin-users-tbody');
+  tbody.innerHTML = USERS.map(u => `
+    <tr>
+      <td style="font-weight:600">${u.name}</td>
+      <td class="text-muted">${u.email}</td>
+      <td><span class="badge ${u.role === 'admin' ? 'badge-gold' : 'badge-teal'}">${u.role}</span></td>
+      <td><span class="badge ${u.plan === 'pro' ? 'badge-pi' : u.plan === 'basic' ? 'badge-pi' : 'badge-teal'}">${u.plan || 'free'}</span></td>
+      <td class="text-muted text-sm">${u.created}</td>
+      <td>${u.role !== 'admin' ? `<button class="btn btn-ghost btn-sm" onclick="grantPlan('${u.id}','basic')">Grant Pioneer</button>` : ''}</td>
+    </tr>`).join('');
+}
+
+function grantPlan(userId, plan) {
+  const idx = USERS.findIndex(u => u.id === userId);
+  if (idx < 0) return;
+  USERS[idx].plan = plan;
+  const exp = new Date(); exp.setDate(exp.getDate() + 30);
+  USERS[idx].planExp = exp.toISOString().slice(0,10);
+  saveUsers();
+  renderAdminUsers();
+  showToast('Đã cấp gói Pioneer cho người dùng', 'success');
+}
+
+// ============================================================
+//  MODAL HELPERS
+// ============================================================
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', function(e) { if (e.target === this) closeModal(this.id); });
+});
+
+// ============================================================
+//  TOAST
+// ============================================================
+function showToast(msg, type = 'info') {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.innerHTML = `${icons[type]} ${msg}`;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(100%)'; t.style.transition='all .3s'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+window.addEventListener('load', () => {
+  // Init Pi SDK in sandbox
+  if (typeof Pi !== 'undefined') { try { Pi.init({ version: "2.0", sandbox: true }); } catch(e) {} }
+  if (CURRENT_USER) goApp(); else goLanding();
+});
+</script>
+</body>
+</html>
